@@ -1,0 +1,40 @@
+<%- include('partials/header', { title: 'Quick 2 Pay' }) %>
+
+<div class="text-center py-12">
+  <h1 class="text-5xl font-extrabold">Your town. <span class="text-gray-400">Your shops.</span></h1>
+  <p class="mt-4 text-lg text-gray-500">Order from local fast food and supermarkets. Pay instantly with PayShap.</p>
+  <div class="mt-8 flex justify-center gap-4">
+    <a href="/merchant/register" class="bg-black text-white px-8 py-4 rounded-xl font-bold text-lg hover:bg-gray-800">Open a Shop</a>
+    <a href="/customer/register" class="border-2 border-black text-black px-8 py-4 rounded-xl font-bold text-lg hover:bg-gray-50">Create Account</a>
+  </div>
+</div>
+
+<% if (locals.merchants && merchants.length > 0) { %>
+  <h2 class="text-2xl font-extrabold mt-8 mb-6">Shops Near You</h2>
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+    <% merchants.forEach(m => { %>
+      <a href="/shop/<%= m.id %>" class="border-2 border-gray-200 rounded-xl overflow-hidden hover:border-black transition block">
+        <div class="h-24 bg-gray-100 flex items-center justify-center">
+          <% if (m.store_logo) { %><img src="<%= m.store_logo %>" class="h-16 w-16 object-cover rounded-full"><% } else { %><span class="text-4xl font-extrabold text-gray-300"><%= m.store_name.charAt(0) %></span><% } %>
+        </div>
+        <div class="p-5">
+          <div class="flex justify-between items-start">
+            <h3 class="font-bold text-lg"><%= m.store_name %></h3>
+            <span class="text-xs font-semibold px-2 py-1 rounded-full <%= m.store_type === 'fastfood' ? 'bg-black text-white' : 'bg-gray-100 text-black' %>"><%= m.store_type === 'fastfood' ? 'Food' : 'Groceries' %></span>
+          </div>
+          <% if (m.store_suburb) { %><p class="text-sm text-gray-400 mt-1">📍 <%= m.store_suburb %></p><% } %>
+          <div class="flex justify-between items-center mt-3">
+            <span class="text-xs text-gray-400"><%= m.product_count %> products</span>
+            <span class="text-sm font-semibold">Visit →</span>
+          </div>
+        </div>
+      </a>
+    <% }) %>
+  </div>
+<% } else { %>
+  <div class="text-center py-12 border-2 border-gray-200 rounded-xl mt-8">
+    <p class="text-gray-400 text-lg">No shops yet. Be the first!</p>
+  </div>
+<% } %>
+
+<%- include('partials/footer') %>

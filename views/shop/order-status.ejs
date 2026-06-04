@@ -1,0 +1,42 @@
+<%- include('../partials/header', { title: 'Order Status' }) %>
+<div class="max-w-md mx-auto text-center">
+  <div class="border-2 border-gray-200 rounded-xl p-10">
+    <h2 class="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-3">Order Reference</h2>
+    <p class="text-2xl font-extrabold bg-gray-50 py-3 px-6 rounded-xl inline-block font-mono"><%= order.order_reference %></p>
+
+    <div id="status-box" class="mt-10">
+      <div id="pending-msg">
+        <div class="animate-pulse mb-6 text-5xl">⏳</div>
+        <p class="text-xl font-bold">Waiting for payment…</p>
+        <p class="text-gray-500 mt-3">
+          Pay <strong class="text-black">R<%= order.total_amount.toFixed(2) %></strong> via PayShap to<br>
+          <span class="text-xl font-extrabold"><%= locals.platformPayshapId || 'Not set' %></span>
+        </p>
+        <p class="text-sm text-gray-400 mt-3">Use the reference exactly as shown above.</p>
+      </div>
+      <div id="success-msg" style="display:none;">
+        <div class="text-6xl mb-6">✅</div>
+        <h1 class="text-4xl font-extrabold">Order Paid!</h1>
+        <p class="text-sm text-gray-500 mt-2">Track your order below.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const ref = "<%= order.order_reference %>";
+async function checkStatus() {
+  try {
+    const r = await fetch('/api/order/' + ref + '/status');
+    const d = await r.json();
+    if (d.payment_status === 'paid') {
+      document.getElementById('pending-msg').style.display = 'none';
+      document.getElementById('success-msg').style.display = 'block';
+      clearInterval(poll);
+    }
+  } catch(e) {}
+}
+checkStatus();
+const poll = setInterval(checkStatus, 5000);
+</script>
+<%- include('../partials/footer') %>

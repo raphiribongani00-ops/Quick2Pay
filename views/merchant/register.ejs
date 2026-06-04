@@ -1,0 +1,57 @@
+<%- include('../partials/header', { title: 'Open Your Shop' }) %>
+<div class="max-w-lg mx-auto">
+  <h1 class="text-3xl font-extrabold mb-6">Open Your Shop</h1>
+  <% if (locals.error) { %><div class="bg-red-50 border-2 border-red-200 text-red-700 p-4 rounded-xl mb-4 text-sm"><%= error %></div><% } %>
+  <form action="/merchant/register" method="POST" enctype="multipart/form-data" class="border-2 border-gray-200 rounded-xl p-6 space-y-4">
+    <h2 class="font-bold text-lg">About You</h2>
+    <div class="flex gap-3">
+      <div class="flex-1"><label class="block text-sm font-semibold mb-1">First Name *</label><input type="text" name="name" required class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg"></div>
+      <div class="flex-1"><label class="block text-sm font-semibold mb-1">Surname</label><input type="text" name="surname" class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg"></div>
+    </div>
+    <div><label class="block text-sm font-semibold mb-1">Your Photo</label><input type="file" name="photo" accept="image/*" class="w-full"></div>
+    
+    <h2 class="font-bold text-lg pt-4 border-t-2 border-gray-200">Store Details</h2>
+    <div><label class="block text-sm font-semibold mb-1">Store Name *</label><input type="text" name="store_name" required class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg"></div>
+    <div><label class="block text-sm font-semibold mb-1">Store Type</label><select name="store_type" class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg"><option value="fastfood">🍔 Fast Food</option><option value="supermarket">🛒 Supermarket</option></select></div>
+    <div><label class="block text-sm font-semibold mb-1">Store Address *</label><textarea name="store_address" required rows="2" class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg"></textarea></div>
+    <div><label class="block text-sm font-semibold mb-1">Suburb</label><input type="text" name="store_suburb" class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg"></div>
+    <div><label class="block text-sm font-semibold mb-1">Store Logo</label><input type="file" name="store_logo" accept="image/*" class="w-full"></div>
+    
+    <h2 class="font-bold text-lg pt-4 border-t-2 border-gray-200">Payout Method</h2>
+    <div class="flex gap-4">
+      <label class="flex items-center gap-2"><input type="radio" name="payment_method" value="bank" checked onchange="togglePayoutFields()"> Bank Account</label>
+      <label class="flex items-center gap-2"><input type="radio" name="payment_method" value="cashsend" onchange="togglePayoutFields()"> Cash Send</label>
+    </div>
+    <div id="bank_fields">
+      <div><label class="block text-sm font-semibold mb-1">Bank Name *</label><input type="text" name="bank_name" class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg"></div>
+      <div><label class="block text-sm font-semibold mb-1">Account Number *</label><input type="text" name="account_number" class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg"></div>
+    </div>
+    <div id="cashsend_fields" style="display:none;">
+      <div><label class="block text-sm font-semibold mb-1">Phone Number for Cash Send *</label><input type="text" name="cashsend_phone" class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg" placeholder="e.g., 0812345678"></div>
+    </div>
+    
+    <h2 class="font-bold text-lg pt-4 border-t-2 border-gray-200">Payout Frequency</h2>
+    <p class="text-sm text-gray-500">How often should we send your earnings? (Sundays are skipped)</p>
+    <select name="payout_interval" class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg">
+      <option value="2">Every 2 days</option>
+      <option value="7" selected>Every 7 days</option>
+      <option value="14">Every 14 days</option>
+      <option value="30">Every 30 days</option>
+    </select>
+    
+    <h2 class="font-bold text-lg pt-4 border-t-2 border-gray-200">Login Details</h2>
+    <div><label class="block text-sm font-semibold mb-1">Email *</label><input type="email" name="email" required class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg"></div>
+    <div><label class="block text-sm font-semibold mb-1">Phone</label><input type="text" name="phone" class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg"></div>
+    <div><label class="block text-sm font-semibold mb-1">Password *</label><input type="password" name="password" required minlength="6" class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg"></div>
+    <button type="submit" class="w-full bg-black text-white py-4 rounded-xl font-bold text-lg">Open Shop</button>
+  </form>
+</div>
+<script>
+function togglePayoutFields() {
+  const method = document.querySelector('input[name="payment_method"]:checked').value;
+  document.getElementById('bank_fields').style.display = method === 'bank' ? 'block' : 'none';
+  document.getElementById('cashsend_fields').style.display = method === 'cashsend' ? 'block' : 'none';
+}
+togglePayoutFields();
+</script>
+<%- include('../partials/footer') %>

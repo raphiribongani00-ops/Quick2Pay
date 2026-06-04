@@ -1,0 +1,12 @@
+<%- include('../partials/header', { title: 'Delivery Partner Login' }) %>
+<div class="max-w-md mx-auto">
+  <h1 class="text-3xl font-extrabold mb-6">Delivery Partner Login</h1>
+  <% if (locals.error) { %><div class="bg-red-50 border-2 border-red-200 text-red-700 p-4 rounded-xl mb-4 text-sm"><%= error %></div><% } %>
+  <form action="/runner/login" method="POST" class="border-2 border-gray-200 rounded-xl p-6 space-y-4">
+    <div><label class="block text-sm font-semibold mb-1">Phone Number</label><input type="text" name="phone" required class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg"></div>
+    <div><label class="block text-sm font-semibold mb-1">Password</label><input type="password" name="password" required class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg"></div>
+    <button type="submit" class="w-full bg-black text-white py-4 rounded-xl font-bold text-lg">Login</button>
+  </form>
+  <p class="mt-4 text-center text-sm text-gray-500">Not a partner? <a href="/runner/register" class="font-semibold underline">Register here</a></p>
+</div>
+<%- include('../partials/footer') %>

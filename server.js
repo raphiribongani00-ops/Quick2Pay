@@ -26,6 +26,7 @@ app.use((req, res, next) => {
   if (req.session.merchantId) res.locals.merchant = db.getMerchantById(req.session.merchantId);
   if (req.session.customerId) res.locals.customer = db.getCustomerById(req.session.customerId);
   if (req.session.runnerId) res.locals.runner = db.getRunnerById(req.session.runnerId);
+  if (req.session.isAdmin) res.locals.isAdmin = true;
   if (!req.session.cart) req.session.cart = [];
   res.locals.cart = req.session.cart;
   next();
@@ -34,11 +35,23 @@ app.use((req, res, next) => {
 function requireMerchant(req, res, next) { if (!req.session.merchantId) return res.redirect('/merchant/login'); next(); }
 function requireCustomer(req, res, next) { if (!req.session.customerId) return res.redirect('/customer/login'); next(); }
 function requireRunner(req, res, next) { if (!req.session.runnerId) return res.redirect('/runner/login'); next(); }
+function requireAdmin(req, res, next) { if (!req.session.isAdmin) return res.redirect('/admin/login'); next(); }
 
 // ==================== HOME ====================
 app.get('/', (req, res) => {
   const merchants = db.getAllMerchants();
   res.render('index', { title: 'Quick 2 Pay', merchants });
+});
+
+// ==================== SMS MONITOR ====================
+app.get('/sms-monitor', (req, res) => {
+  res.render('merchant/sms-monitor');
+});
+
+// ==================== SMS LOG VIEWER ====================
+app.get('/sms-log', (req, res) => {
+  const logs = db.getSmsLogs(50);
+  res.render('admin/sms-log', { logs });
 });
 
 // ==================== MERCHANT ROUTES ====================
@@ -240,20 +253,57 @@ app.get('/api/order/:ref/status', (req, res) => {
   });
 });
 
-// ==================== PAYMENT WEBHOOK ====================
+// ==================== SMS PAYMENT WEBHOOK ====================
+app.post('/api/sms-payment', (req, res) => {
+  const { sender, message, reference } = req.body;
+  console.log(`📱 SMS from ${sender}: ${message ? message.substring(0, 50) : 'no message'}`);
+
+  let orderRef = reference;
+  if (!orderRef && message) {
+    const match = message.match(/(Q2P-[A-Z0-9]+)/i);
+    if (match) orderRef = match[1].toUpperCase();
+  }
+
+  // Always log the incoming SMS
+  db.addSmsLog({ sender, message, reference: orderRef, status: orderRef ? 'matched' : 'no-reference' });
+
+  if (!orderRef) return res.json({ success: false, message: 'No reference found' });
+
+  const order = db.getOrderByReference(orderRef);
+  if (!order) {
+    db.addSmsLog({ sender, message, reference: orderRef, status: 'no-order' });
+    return res.json({ success: false, message: 'No matching order' });
+  }
+
+  if (order.payment_status === 'paid') return res.json({ success: true, message: 'Already paid' });
+
+  db.updateOrderPayment(orderRef);
+  db.addSmsLog({ sender, message, reference: orderRef, status: 'paid' });
+  console.log(`✅ Order ${orderRef} PAID via SMS`);
+  res.json({ success: true, message: 'Payment confirmed', orderRef });
+});
+
+// ==================== PAYMENT WEBHOOK (generic) ====================
 app.post('/api/payment-confirm', (req, res) => {
-  const { reference, amount } = req.body;
-  console.log(`💰 Payment received: ${reference} - R${amount}`);
+  const { reference, amount, message } = req.body;
+  let orderRef = reference;
   
-  if (!reference) return res.json({ success: false, message: 'No reference' });
+  if (!orderRef && message) {
+    const match = message.match(/(Q2P-[A-Z0-9]+)/i);
+    if (match) orderRef = match[1].toUpperCase();
+  }
   
-  const order = db.getOrderByReference(reference);
+  console.log(`💰 Payment received: ${orderRef} - R${amount}`);
+  
+  if (!orderRef) return res.json({ success: false, message: 'No reference found' });
+  
+  const order = db.getOrderByReference(orderRef);
   if (!order) return res.json({ success: false, message: 'Order not found' });
   if (order.payment_status === 'paid') return res.json({ success: true, message: 'Already paid' });
   
-  db.updateOrderPayment(reference);
-  console.log(`✅ Order ${reference} marked as PAID`);
-  res.json({ success: true, message: 'Payment confirmed' });
+  db.updateOrderPayment(orderRef);
+  console.log(`✅ Order ${orderRef} marked as PAID`);
+  res.json({ success: true, message: 'Payment confirmed', orderRef });
 });
 
 // ==================== RUNNER ROUTES ====================
@@ -315,6 +365,35 @@ app.post('/runner/deliveries/:id/status', requireRunner, (req, res) => {
     db.updateDeliveryStatus(parseInt(req.params.id), status);
   }
   res.redirect('/runner/dashboard');
+});
+
+// ==================== ADMIN ROUTES ====================
+app.get('/admin/login', (req, res) => {
+  res.render('admin/login', { title: 'Admin Login', error: null });
+});
+
+app.post('/admin/login', (req, res) => {
+  const { password } = req.body;
+  if (password === process.env.ADMIN_PASSWORD) {
+    req.session.isAdmin = true;
+    return res.redirect('/admin/dashboard');
+  }
+  res.render('admin/login', { title: 'Admin Login', error: 'Invalid admin password.' });
+});
+
+app.get('/admin/logout', (req, res) => {
+  req.session.isAdmin = false;
+  res.redirect('/');
+});
+
+app.get('/admin/dashboard', requireAdmin, (req, res) => {
+  const merchants = db.getAllMerchants();
+  res.render('admin/dashboard', { title: 'Admin Dashboard', merchants });
+});
+
+app.post('/admin/shops/:id/delete', requireAdmin, (req, res) => {
+  db.deleteMerchant(parseInt(req.params.id));
+  res.redirect('/admin/dashboard');
 });
 
 // ==================== START ====================

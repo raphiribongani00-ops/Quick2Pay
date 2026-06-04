@@ -121,6 +121,15 @@ function createTables() {
       status TEXT DEFAULT 'pending',
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
+
+    CREATE TABLE IF NOT EXISTS sms_logs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      sender TEXT,
+      message TEXT,
+      reference TEXT,
+      status TEXT DEFAULT 'received',
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
   `);
   saveDB();
 }
@@ -147,6 +156,12 @@ function addMerchant(data) {
 function getMerchantByEmail(email) { return get('SELECT * FROM merchants WHERE email = ?', [email]); }
 function getMerchantById(id) { return get('SELECT * FROM merchants WHERE id = ?', [id]); }
 function getAllMerchants() { return all('SELECT m.*, (SELECT COUNT(*) FROM products WHERE merchant_id = m.id) as product_count FROM merchants m ORDER BY m.id DESC'); }
+function deleteMerchant(merchantId) {
+  run('DELETE FROM orders WHERE merchant_id = ?', [merchantId]);
+  run('DELETE FROM products WHERE merchant_id = ?', [merchantId]);
+  run('DELETE FROM platform_transactions WHERE merchant_id = ?', [merchantId]);
+  run('DELETE FROM merchants WHERE id = ?', [merchantId]);
+}
 
 // ---------- Customer ----------
 function addCustomer(data) {
@@ -222,6 +237,15 @@ function completeDelivery(orderId, runnerId) {
   }
 }
 
+// ---------- SMS Log ----------
+function addSmsLog(data) {
+  run('INSERT INTO sms_logs (sender, message, reference, status) VALUES (?,?,?,?)',
+    [data.sender, data.message, data.reference, data.status || 'received']);
+}
+function getSmsLogs(limit = 50) {
+  return all('SELECT * FROM sms_logs ORDER BY created_at DESC LIMIT ?', [limit]);
+}
+
 // ---------- Payouts ----------
 function getPendingPayouts() {
   return all("SELECT merchant_id, m.store_name, m.payment_method, m.bank_name, m.account_number, m.cashsend_phone, m.payout_interval, SUM(merchant_payout) as total_payout, COUNT(*) as order_count FROM orders o JOIN merchants m ON m.id = o.merchant_id WHERE o.payment_status = 'paid' AND o.merchant_payout > 0 GROUP BY merchant_id");
@@ -230,11 +254,12 @@ function getPendingPayouts() {
 const dbReady = initDB();
 
 module.exports = {
-  addMerchant, getMerchantByEmail, getMerchantById, getAllMerchants,
+  addMerchant, getMerchantByEmail, getMerchantById, getAllMerchants, deleteMerchant,
   addCustomer, getCustomerByEmail, getCustomerById, updateCustomerAddress,
   addProduct, getProductsByMerchantId, getProductById, updateProduct, deleteProduct,
   createOrder, getOrderByReference, updateOrderPayment, updatePrepStatus, getOrdersByMerchantId, getCustomerOrders,
   addRunner, getRunnerByPhone, getRunnerByEmail, getRunnerById, updateRunnerStatus, getAvailableDeliveries, assignRunner, updateDeliveryStatus, getRunnerDeliveries, completeDelivery,
+  addSmsLog, getSmsLogs,
   getPendingPayouts,
   run, dbReady
 };

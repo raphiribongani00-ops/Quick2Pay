@@ -1,0 +1,38 @@
+<%- include('../partials/header', { title: shop.store_name }) %>
+<div class="text-center mb-10">
+  <% if (shop.store_logo) { %><img src="<%= shop.store_logo %>" class="h-20 mx-auto mb-3 rounded-lg"><% } %>
+  <h1 class="text-4xl font-extrabold"><%= shop.store_name %></h1>
+  <% if (shop.store_address) { %><p class="text-sm text-gray-400 mt-1">📍 <%= shop.store_address %></p><% } %>
+</div>
+
+<h2 class="text-xl font-extrabold mb-6">Menu</h2>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+  <% products.forEach(p => { %>
+    <div class="border-2 border-gray-200 rounded-xl overflow-hidden flex flex-col">
+      <% if (p.image_url) { %><img src="<%= p.image_url %>" class="h-52 w-full object-cover"><% } else { %><div class="h-52 bg-gray-100 flex items-center justify-center text-6xl text-gray-300">📦</div><% } %>
+      <div class="p-5 flex flex-col flex-grow">
+        <h3 class="font-bold text-lg"><%= p.name %></h3>
+        <p class="text-sm text-gray-400 flex-grow mt-1"><%= p.description || '' %></p>
+        <div class="mt-4 flex justify-between items-center">
+          <span class="text-2xl font-extrabold">R<%= p.price.toFixed(2) %></span>
+          <form action="/shop/<%= shop.id %>/cart/add" method="POST">
+            <input type="hidden" name="product_id" value="<%= p.id %>">
+            <button class="bg-black text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-gray-800">Add</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  <% }) %>
+  <% if (products.length === 0) { %><p class="col-span-full text-center text-gray-400 py-12">No products yet.</p><% } %>
+</div>
+
+<% if (locals.cart && cart.length > 0) { %>
+  <div class="fixed bottom-0 left-0 right-0 bg-black text-white p-5 z-10">
+    <div class="max-w-4xl mx-auto flex justify-between items-center">
+      <div><span class="font-bold"><%= cart.length %> item(s)</span> <span class="text-gray-400 ml-3">R<%= cart.reduce((s,i) => s + i.price * (i.quantity || 1), 0).toFixed(2) %></span></div>
+      <a href="/checkout?merchant_id=<%= shop.id %>" class="bg-white text-black px-8 py-3 rounded-lg font-bold hover:bg-gray-200">Checkout</a>
+    </div>
+  </div>
+  <div class="h-20"></div>
+<% } %>
+<%- include('../partials/footer') %>
